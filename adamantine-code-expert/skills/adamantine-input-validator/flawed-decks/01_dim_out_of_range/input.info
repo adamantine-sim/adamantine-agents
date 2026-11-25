@@ -1,0 +1,83 @@
+; FLAWED DECK 01 — geometry.dim is out of range (valid values are 2 or 3).
+; Everything else is a valid 2D thermal case. The single fault is geometry.dim = 4.
+geometry
+{
+  import_mesh false
+  dim 4 ; FAULT: must be 2 or 3
+  length 2e-2 ; [m]
+  height 1e-2 ; [m]
+  length_divisions 20
+  height_divisions 10
+}
+
+physics
+{
+  thermal    true
+  mechanical false
+}
+
+boundary
+{
+  type adiabatic
+}
+
+refinement
+{
+  n_refinements 2
+}
+
+materials
+{
+  n_materials 1
+  property_format polynomial
+
+  material_0
+  {
+    solid
+    {
+      density 7541 ; [kg/m^3]
+      specific_heat 600 ; [J/kg K]
+      thermal_conductivity_x 26.6 ; [W/m K]
+      thermal_conductivity_z 26.6 ; [W/m K]
+    }
+    solidus 1528 ; [K]
+    liquidus 1610 ; [K]
+    latent_heat 227000 ; [J/kg]
+  }
+}
+
+sources
+{
+  n_beams 1
+  beam_0
+  {
+    type goldak
+    depth 1e-3 ; [m]
+    diameter 1e-3 ; [m]
+    scan_path_file input_scan_path.txt
+    scan_path_file_format segment
+    absorption_efficiency 0.3
+    max_power 1200.0 ; [W]
+  }
+}
+
+time_stepping
+{
+  method forward_euler
+  duration 1e-9 ; [s]
+  time_step 5e-11 ; [s]
+}
+
+post_processor
+{
+  filename_prefix output
+}
+
+discretization
+{
+  thermal
+  {
+    fe_degree 3
+    quadrature gauss
+  }
+}
