@@ -1,17 +1,18 @@
 ---
 name: adamantine-input-validator
-description: Validate an adamantine input file for physical validity and numerical stability BEFORE it is submitted as a Rescale job. Flags invalid or unstable inputs, explains why in plain language, and proposes a fix. Use before any adamantine job is submitted, or when asked whether an input is valid or why a run was unstable.
+description: Review an Adamantine input file for schema errors, missing references, and unresolved physical or numerical questions before a run. Explain findings and suggest fixes. Use when preparing an input for review or when asked whether its structure is valid.
 ---
 
 # adamantine input validation
 
-> BASELINE draft from the official docs/repo. The code-enforced rules below are grounded in
-> `source/validate_input_database.cc`; the physical-plausibility and stability rules are marked
-> `LAB TODO` where ORNL must supply the thresholds the public material does not give.
+> The code-enforced rules below are grounded in `release/1.1/source/validate_input_database.cc`. The public
+> sources do not establish project-specific physical plausibility or stability thresholds, so
+> report those as review requirements unless an approved bound is supplied.
 
 ## Scope and honest limits
 
-Given an adamantine input file, decide whether it is safe to submit. Validation here is
+Given an Adamantine input file, review its structure and surface unresolved scientific checks.
+Static review alone cannot decide whether a simulation is safe to submit. Validation here is
 **static**: you read the input and reason about it; you do not build or step the simulation.
 
 Two things matter about adamantine specifically:
@@ -20,17 +21,17 @@ Two things matter about adamantine specifically:
   simulation and aborts on a structural/enum/required-field error (see "Code-enforced rules"
   below). So those errors will be caught *eventually* — but only after the job launches and burns
   queue + startup time. Catching them here, before submission, is still worth it.
-- **The code does NOT check physics or numerical stability.** It does not verify that a value is
-  physically plausible, that an explicit time step is stable, or that the mesh resolves the
-  melt pool. **That gap is where this skill earns its keep.**
+- **The code does NOT check physics or numerical stability.** This skill has no universal,
+  validated cutoffs for physical plausibility, explicit time-step stability, or mesh adequacy. Use
+  project-approved references or report these as requiring expert review.
 
-So there are two classes of defect:
+Findings fall into three categories:
 
-- **Catchable here (your job):** structural errors the code would also reject (fail fast, before
-  submission), *plus* physical-validity and numerical-stability errors the code never checks —
-  implausible material properties, an explicit `time_step` too large for stability, a mesh too
-  coarse for the heat-source/melt-pool length scale, a scan path outside the domain.
-- **NOT catchable here (state the limitation):** errors that only surface at runtime — a mesh
+- **Catchable here (your job):** structural errors the code would also reject and clear
+  contradictions. Physical plausibility, time-step stability, and mesh adequacy require approved
+  bounds. Path/domain fit requires the user-supplied scan-path file and geometry; never edit that
+  file.
+- **NOT catchable by static review (state the limitation):** errors that only surface at runtime — a mesh
   file that fails to import, a property table the `MaterialProperty` class rejects, or
   divergence that only appears once the solve runs. Say so; do not claim an input is guaranteed
   to run.
@@ -44,9 +45,22 @@ So there are two classes of defect:
 
 ## Validation rules
 
-See `references/validation-rules.md` for the full rule set, split into **code-enforced** (what
-adamantine's own startup check already rejects — verify these to fail fast) and **lab
-value-added** (physics / stability / resolution the code does not check). At minimum, check:
+See `references/validation-rules.md` for the full rule set, split into **code-enforced** rules and
+**additional review** items (physics / stability / resolution the code does not check). At
+minimum, check:
+
+For JSON input, run Adamantine Utils' `validate_input_database` script when available:
+
+```text
+python3 <adamantine-utils-checkout>/adamantine_utils/validate_input_database/validate_input_database.py <input.json>
+```
+
+The script parses JSON and applies structural checks; a successful result is not a guarantee that
+Adamantine will run the simulation. Its documentation explicitly excludes material-property table
+and polynomial contents. The current `main` branch also accepts newer features such as
+`displacement` boundary conditions that are not accepted by Adamantine 1.1. For this agent, apply
+the 1.1 schema check as well; reject post-1.1 features even if the Python script accepts them. If
+the utility is unavailable, say it was not run rather than claiming its validation passed.
 
 - **Required fields & enums** present and valid for the enabled physics (code-enforced).
 - **Boundary ↔ physics ↔ materials consistency:** a thermal run has a thermal BC; a mechanical
@@ -55,35 +69,35 @@ value-added** (physics / stability / resolution the code does not check). At min
   `convection_heat_transfer_coef` + `convection_temperature_infty` (code-enforced).
 - **Material states complete:** every present state defines density, specific heat, and thermal
   conductivity (x and z, plus y in 3D) (code-enforced).
-- **Ranges:** `absorption_efficiency` in [0,1], `depth` ≥ 0, `fe_degree` in 1–5, `time_step` ≥ 0,
-  `dim` ∈ {2,3} (code-enforced); material-property magnitudes and beam power physically plausible
-  for the alloy/process (LAB TODO threshold).
-- **Numerical stability:** explicit time stepping (`forward_euler` / RK) needs `time_step` below
-  the diffusive stability limit for the mesh and thermal diffusivity (LAB TODO threshold).
-- **Resolution:** mesh cell size vs. the melt-pool / beam length scale; `n_refinements` adequate
-  on the beam path (LAB TODO threshold).
-- **Geometry:** the scan path and heat-source footprint lie within the domain bounds.
-- **Referenced files:** the scan-path file (and mesh file if `import_mesh`) are listed as job
-  inputs.
+- **Ranges:** code-enforced ranges include `absorption_efficiency` in [0,1], `depth` ≥ 0,
+  `fe_degree` in 1–5, `time_step` ≥ 0, and `dim` ∈ {2,3}. Material plausibility and process
+  suitability require an approved dataset or range.
+- **Numerical stability:** report for expert review unless an approved bound or reference case
+  applies. Do not mark stable from a generic cutoff.
+- **Resolution:** report for expert review unless an approved bound or reference case applies. Do
+  not mark adequate from a generic cutoff.
+- **Geometry:** compare the user-supplied scan path with the stated geometry when its format and
+  coordinates can be inspected; never create or modify scan-path data.
+- **Referenced files:** check that the user supplied the referenced file and that
+  a mesh file is supplied when `import_mesh` is true.
 
 ## Output
 
 For each issue: **what** is wrong, **where** (file + input-tree key, e.g.
 `time_stepping.time_step`), **why** it is a problem, and the **suggested fix**. Classify each as:
 
-- **HARD** — will crash, be rejected by the startup check, or produce invalid physics: block
-  submission.
-- **SOFT** — allowed but risky (e.g. coarse mesh, short duration, borderline power): surface and
-  let the user decide.
+- **HARD** — rejected by the startup check, has a missing required file/field, or contradicts an
+  explicit user requirement: block handoff until fixed.
+- **SOFT** — a documented concern without blocking evidence; surface it and let the user decide.
+- **REVIEW REQUIRED** — needs a project-approved bound, source, or user confirmation.
 
-If the input is clean within the catchable class, say so explicitly, state the static-analysis
-limitation above, and clear it for submission. Never auto-submit; hand control back to the agent.
-Never clear an input with an unresolved HARD failure.
+Report whether code-enforced checks passed and list unresolved review requirements. Do not declare
+the input physically valid, stable, or ready to run from static review alone. Never clear an input
+with an unresolved HARD failure.
 
 ## Self-measurement
 
-The `flawed-decks/` directory holds deliberately broken inputs, each paired with the specific
-defect it encodes. The target is to flag the large majority (90%+) of them before submission.
-When asked to self-check, run the rules above against each flawed deck and report the catch rate,
-scoped to the catchable class. LAB TODO: the flawed-deck set is a required deliverable and is
-only seeded here — ORNL must round it out to cover the physics/stability faults it has seen.
+The `flawed-decks/` directory holds deliberately broken inputs, each paired with its defect. When
+asked to self-check, evaluate the seeded structural examples and report their catch rate. Do not
+claim a target catch rate for physical or stability cases without lab-authored expected results and
+approved thresholds.

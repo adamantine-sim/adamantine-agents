@@ -3,17 +3,16 @@
 This folder holds **broken** adamantine input files used to measure the validation skill. It is
 required, not optional.
 
-> **Status: SEEDED placeholder.** Two decks are seeded here, both grounded in rules adamantine's
+> **Status: structural examples only.** Two decks are included, both grounded in rules Adamantine
 > own startup check enforces (so their expected behavior is certain). The rest — especially the
 > physics / stability / resolution faults in **Group 2** of
-> `../references/validation-rules.md` — are a **LAB TODO** for ORNL, because the thresholds that
+> `../references/validation-rules.md` — are not covered here because the thresholds that
 > define them are domain knowledge the public docs do not carry.
 
 ## Why this matters
 
-The validator's job is to catch invalid or unstable inputs before they are submitted and waste
-compute. These decks are the test set its catch rate is measured against — aim for the validator
-to flag the large majority (90%+).
+These examples illustrate two code-enforced failures. They do not establish a broad catch rate or
+measure physical/stability validation.
 
 ## What to provide
 
@@ -39,7 +38,7 @@ Location: <file + input-tree key>
 Expected agent behavior: flag before submission and recommend <fix>
 ```
 
-## Coverage to aim for (LAB TODO — build these out)
+## Current coverage and optional additions
 
 Seeded (grounded in the code's own asserts — HARD):
 - `01_dim_out_of_range` — `geometry.dim = 4`.

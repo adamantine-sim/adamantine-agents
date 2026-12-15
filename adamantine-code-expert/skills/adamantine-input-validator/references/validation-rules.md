@@ -1,18 +1,23 @@
-# adamantine validation rules
+# Adamantine 1.1 validation rules
 
 Full rule set for static validation of an adamantine input file. Two groups:
 
-1. **Code-enforced** — adamantine's own `validate_input_database` (`source/validate_input_database.cc`)
-   rejects these at startup. The validator should still check them so the job fails *before*
-   submission instead of after launch. These are verbatim-grounded in the source; severity is
-   HARD (the code aborts).
-2. **Lab value-added** — physics plausibility, numerical stability, and resolution the code does
-   **not** check. This is where the agent prevents wasted compute. Thresholds marked `LAB TODO`
-   need ORNL's numbers — the public docs do not give them.
+1. **Code-enforced** — Adamantine 1.1's own `validate_input_database` rejects these at startup.
+   The validator should still check them before submission. These rules are grounded in the 1.1 source;
+   severity is HARD when the code aborts.
+2. **Additional review** — physics plausibility, numerical stability, and resolution the code does
+   **not** check. Apply approved project thresholds when supplied; otherwise report REVIEW REQUIRED
+   and do not infer pass/fail from generic estimates.
 
 > Ranges here are sanity bounds to flag the suspicious, then reason — not hard physics limits.
 
 ## Group 1 — Code-enforced (HARD; grounded in source)
+
+For JSON files, the Python tool at
+`adamantine-sim/adamantine-utils/adamantine_utils/validate_input_database/validate_input_database.py`
+provides a structural precheck. It follows the C++ validator but the current `main` branch accepts
+newer input features; the Adamantine 1.1 rules below remain authoritative for this agent. The tool
+does not validate material-property table or polynomial contents.
 
 | # | Check | If it fails, say... | Fix |
 |---|-------|---------------------|-----|
@@ -36,28 +41,29 @@ Full rule set for static validation of an adamantine input file. Two groups:
 | 18 | If `material_deposition` `scan_paths` → `deposition_length`/`_height`/`_lead_time` (+`_width` 3D); if `file` → `material_deposition_file` | "If the material deposition method is '…', '…' must be given." | Supply the deposition keys for the chosen method. |
 | 19 | `units.*` strings are from the allowed set; `data_assimilation.localization_cutoff_function` ∈ {`gaspari_cohn`,`step_function`,`none`} | "Unknown unit / Unknown localization cutoff function." | Use an allowed enum value. |
 
-## Group 2 — Lab value-added (NOT checked by the code; prevents wasted compute)
+## Group 2 — Additional review (NOT checked by the code)
 
 | # | Check | Severity | Note |
 |---|-------|----------|------|
-| A | **Explicit time-step stability.** `forward_euler` / RK are explicit; the heat equation needs `time_step ≲ C · dx² / α` (α = thermal diffusivity = k/(ρ·cₚ), dx = smallest cell on the refined beam path). Flag a `time_step` that violates it. | HARD | LAB TODO: pin the constant C and whether it is applied at the finest refined level. This diffusive-stability limit is standard for explicit schemes but adamantine does not enforce it. |
-| B | **Mesh resolution vs. melt-pool / beam scale.** Cell size on the beam path should resolve the heat-source `diameter`/`depth` and the melt-pool width. Flag `n_refinements` too low for the beam size. | SOFT→HARD | LAB TODO: ORNL sets the minimum cells-per-beam-radius it trusts. |
-| C | **Material-property plausibility.** Density, specific heat, conductivity, solidus/liquidus/latent-heat, and (mechanical) Lamé/elastic-limit values within physical ranges for the stated alloy; `solidus < liquidus`. | SOFT (HARD if clearly nonphysical) | LAB TODO: ORNL supplies vetted per-alloy ranges (e.g. 316L, Ti-6Al-4V, Inconel 625/718). |
-| D | **Beam power / absorption plausibility.** `max_power` and `absorption_efficiency` consistent with the process (laser PBF vs. DED vs. electron beam). | SOFT | LAB TODO: ORNL sets typical power bands per process. |
-| E | **Domain contains the scan path.** Every (x,y,z) in the scan-path file lies within the mesh domain bounds; the heat-source footprint does not start outside the part. | HARD | Requires reading the scan-path file alongside `geometry`. |
-| F | **Referenced files present as job inputs.** `scan_path_file` (every beam) and `mesh_file` (if `import_mesh`) are listed among the uploaded job inputs. | HARD | The run fails to find them otherwise. |
+| A | **Explicit time-step stability.** For explicit methods, check the chosen `time_step` against an approved stability bound for this solver, mesh, and material model. Explain that mesh size and thermal diffusivity affect stability. | REVIEW REQUIRED | No universal `C` is established here; do not label a timestep stable/unstable from a generic formula alone. Use a project-approved bound, solver analysis, or successful reference case. |
+| B | **Mesh resolution vs. heat-source scale.** Compare the smallest beam-path cell size, if known, with the heat-source `diameter`/`depth`; report the ratio as context. | REVIEW REQUIRED | No validated cells-per-radius or melt-pool threshold is established here. Do not block or clear based on a guessed cutoff. |
+| C | **Material-property consistency.** Check required fields and basic relationships (including `solidus < liquidus` when both are provided). Compare values with an approved dataset for the stated alloy and temperature range when available. | HARD for schema/basic contradiction; REVIEW REQUIRED for alloy plausibility | No vetted per-alloy ranges are included. Do not diagnose plausibility from alloy name alone. |
+| D | **Beam power / absorption consistency.** Confirm `absorption_efficiency` lies in the code-enforced [0,1] range; compare `max_power` with user-supplied process specifications or an approved reference case. | HARD for code-enforced range; REVIEW REQUIRED for process plausibility | No universal process power bands are established here. Do not infer process suitability from beam type alone. |
+| E | **Domain/path consistency.** Compare the user-supplied scan path with the stated geometry when the file format and coordinates can be inspected. | REVIEW REQUIRED unless supported by an approved check | Do not edit scan-path data; report when path fit cannot be established. |
+| F | **Referenced files present.** Confirm every `scan_path_file` reference names a user-supplied file and `mesh_file` is supplied when `import_mesh` is true. | HARD when a reference is missing | This validator checks presence and filename consistency only; it does not create or repair these files. |
 | G | **Duration vs. scan path.** `time_stepping.duration` (or `scan_path_for_duration`) covers the intended scan; `time_steps_between_output` yields enough frames to be useful. | SOFT | — |
 
 ## Reporting
 
-Group findings HARD first, then SOFT. For each: what / where (key) / why / fix. Conclude with a
-single verdict: **BLOCK** (any unresolved HARD) or **CLEAR-WITH-NOTES** (only SOFT remain), plus
-the standing limitation that runtime/API-construction errors cannot be caught statically.
+Report HARD findings first, then SOFT, then REVIEW REQUIRED. For each: what / where (key) / why /
+fix. Conclude with **BLOCK** (any unresolved HARD) or **STRUCTURAL CHECKS PASS, REVIEW OPEN** when
+only SOFT or REVIEW REQUIRED items remain. Runtime/API-construction errors cannot be caught
+statically.
 
 ## Notes for the lab (authoring)
 
-- Groups 1 is complete against the current source and is HIGH confidence — it is transcribed from
-  `validate_input_database`. Re-check it if ORNL pins to a different adamantine version (the
-  asserts change between releases; see `CHANGELOG.md`).
-- Group 2 is the real lab deliverable: the code enforces none of it, and the thresholds are the
-  domain knowledge only ORNL has. Replace every `LAB TODO` with a concrete number and a source.
+- Group 1 is intended for the Adamantine 1.1 release source. Re-check it before targeting another
+  release because the input assertions and accepted enums change between versions.
+- Group 2 must not imply numerical guarantees without an approved project source. Add quantitative
+  thresholds only when the project supplies the bound, applicability, and source; until
+  then report these items as review-required and do not invent cutoffs.

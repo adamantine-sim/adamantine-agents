@@ -10,9 +10,10 @@ beam).
 - `demo_316_short.info` — the input deck.
 - `demo_316_short_scan_path.txt` — the segment scan path it references.
 
-## What it is the template for
+## Intended case layout
 3D thermal requests with a laser source and material deposition (powder-bed / DED-style builds).
-Adapt this for most 3D thermal work. Its documented variants (not vendored) are good next steps:
+Use the matching Adamantine 1.1 release example as the schema reference. Its documented variants
+(not vendored) include:
 `demo_316_short_amr.info` adds adaptive mesh refinement; `demo_316_short_anisotropic.info`
 switches to adiabatic boundaries and anisotropic conductivity — both in `tests/data/`.
 
@@ -24,6 +25,6 @@ switches to adiabatic boundaries and anisotropic conductivity — both in `tests
 - Vendored from branch `master`, commit `c6d64a7b6447d17915532b3254cd87988fbf16ba` (2026-11-06).
 - License: Apache-2.0 WITH LLVM-exception.
 
-## Version caveat (LAB TODO)
-From `master` (post-1.1). adamantine input keys/enums are version-specific; ORNL must confirm the
-deployed version and re-verify this deck against it. See `../../README.md`.
+## Version compatibility (not certified against target build)
+From development `master` (post-1.1). The agent targets Adamantine 1.1; verify every key and enum
+against the release/1.1 schema before reuse.

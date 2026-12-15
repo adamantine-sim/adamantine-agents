@@ -1,13 +1,11 @@
 # adamantine input parameter checklist
 
-> Reference for the input-generator skill — the full field list, grouped by input-file section,
-> with units and allowed values. Grounded in the public input-file reference
-> (https://adamantine-sim.github.io/adamantine/) and the source schema
-> (`source/validate_input_database.cc` and the `// PropertyTreeInput` comments in `source/`).
-> Keys and enums are version-specific; "1.1+" / "1.2+" mark when a key appeared. LAB TODO
-> markers flag defaults/ranges the docs do not pin down.
+> Reference for the Adamantine 1.1 input-generator skill — fields, units, and allowed values are
+> grounded in the 1.1 release input reference and schema. Do not include fields first added after
+> 1.1. Defaults and ranges absent from the sources remain unspecified.
 
-The file is Boost **INFO** format (`.info`) by default, or JSON if the extension is `.json`.
+Use JSON (`.json`) by default so the Python validator can read the input; INFO (`.info`) is also
+accepted by Adamantine when requested.
 Sections marked **(required)** must be present.
 
 ## geometry (required)
@@ -45,6 +43,8 @@ Sections marked **(required)** must be present.
 ## materials (required)
 - `n_materials`; `property_format` (`table` or `polynomial`); `initial_temperature` [K]
   (default 300); `new_material_temperature` [K] (default 300).
+- Use MIST records as the preferred source for material values; see `materials-from-mist.md` for
+  mappings, provenance requirements, and missing-state rules.
 - `material_<id>.<state>` where `<state>` is `solid`, `powder`, or `liquid` — at least one state
   required per material. Each present state **must** define `density` [kg/m³], `specific_heat`
   [J/(kg·K)], `thermal_conductivity_x` and `thermal_conductivity_z` [W/(m·K)]; `thermal_conductivity_y`
@@ -58,8 +58,10 @@ Sections marked **(required)** must be present.
   `convection_temperature_infty` [K] (required if any convective BC).
 - Property value syntax: `polynomial` = `c0,c1,c2` (ascending powers of T); `table` =
   `T1,v1|T2,v2|...` with ascending temperatures.
-- LAB TODO: alloy property values (e.g. 316 stainless, Ti-6Al-4V, Inconel) are not in the docs —
-  ORNL supplies the vetted property sets.
+- Alloy property values are case- and source-dependent and are not supplied by this schema
+  checklist. Use a user-provided or project-approved property dataset for the requested alloy and
+  temperature range. If none is available, ask the user; never copy another alloy's values or
+  infer a full material model from a nominal alloy name.
 
 ## sources (required)
 - `n_beams`; `print_heat_input` (1.1+, default false).
@@ -72,10 +74,9 @@ Sections marked **(required)** must be present.
 ## time_stepping (required)
 - `method` — `forward_euler` | `rk_third_order` | `rk_fourth_order` (all explicit; implicit
   methods were removed in 1.1).
-- `duration` [s] (≥ 0; required in 1.0 — in 1.1+ only when `scan_path_for_duration` is false);
-  `scan_path_for_duration` (1.1+, default false).
+- `duration` [s] (≥ 0); `time.scan_path_for_duration` (default false) controls duration-from-path
+  behavior in Adamantine 1.1.
 - `time_step` [s] (≥ 0).
-- `mechanical_time_step_factor` (1.2+, default 1).
 
 ## discretization (required)
 - `thermal.fe_degree` (1–5) and `thermal.quadrature` (`gauss` | `lobatto`, default `gauss`) — if
@@ -114,8 +115,8 @@ Sections marked **(required)** must be present.
 - `microstructure` (`filename_prefix`, 1.1+); `profiling` (`timer`, `caliper`); `checkpoint` /
   `restart`; `verbose_output` (default false).
 
-## Execution (Rescale)
-- Typical sweep variables: `sources.beam_0.max_power`, scan speed (via the scan-path file),
-  `time_stepping.time_step`, mesh `refinement.n_refinements`, material properties. LAB TODO:
-  ORNL confirms which are the real DOE knobs for its studies and which golden deck each clones
-  from.
+## Parameter studies
+- Change only parameters the user explicitly identifies. The input writer does not select
+  experimental-design variables or author scan-path changes; scan speed and path geometry are
+  carried by the user-supplied scan-path file. For any requested sweep, ask which input keys should
+  vary and use the user's specified bounds and values.

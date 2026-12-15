@@ -9,7 +9,7 @@ values in the rest of the deck are read in those units rather than SI.
 - `integration_2d_units.info` — the input deck.
 - `scan_path_units.txt` — the segment scan path it references.
 
-## What it is the template for
+## Intended case layout
 Two things the laser/SI decks don't show:
 - **`type electron_beam`** heat sources (vs. `goldak`).
 - **Non-SI inputs via the `units` block** — when an engineer wants to specify a deck in mm / mW /
@@ -22,6 +22,6 @@ Two things the laser/SI decks don't show:
 - Vendored from branch `master`, commit `c6d64a7b6447d17915532b3254cd87988fbf16ba` (2026-11-06).
 - License: Apache-2.0 WITH LLVM-exception.
 
-## Version caveat (LAB TODO)
-From `master` (post-1.1). The `units` block is a 1.1+ feature. ORNL must confirm the deployed
-version supports it and re-verify this deck against it. See `../../README.md`.
+## Version compatibility (not certified against target build)
+From development `master` (post-1.1). Verify the `units` block and every other key against the
+Adamantine 1.1 release schema before reuse.

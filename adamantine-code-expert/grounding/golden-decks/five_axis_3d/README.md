@@ -9,10 +9,10 @@ boundary, material deposition; the distinguishing feature is `scan_path_file_for
 - `five_axis.info` — the input deck.
 - `five_axis_scan_path.txt` — the event-series five-axis scan path it references.
 
-## What it is the template for
-Requests that need the **`event_series`** scan-path format, or **multi-axis / non-planar scan
-strategies**. The two scan-path formats are not interchangeable, so an event-series request should
-start here rather than from a `segment`-format deck.
+## Intended case layout
+Shows a development-branch **`event_series`** input and a multi-axis scan path. The user supplies
+the scan-path file. The two scan-path formats are not interchangeable; verify event-series options
+against Adamantine 1.1 before writing a reference to the user's file.
 
 ## Provenance
 - Source: adamantine repository `tests/data/five_axis.info` (+ scan path).
@@ -20,6 +20,6 @@ start here rather than from a `segment`-format deck.
 - Vendored from branch `master`, commit `c6d64a7b6447d17915532b3254cd87988fbf16ba` (2026-11-06).
 - License: Apache-2.0 WITH LLVM-exception.
 
-## Version caveat (LAB TODO)
-From `master` (post-1.1). ORNL must confirm the deployed version and re-verify this deck against
-it. See `../../README.md`.
+## Version compatibility (not certified against target build)
+From development `master` (post-1.1). Verify event-series support and every other key against the
+Adamantine 1.1 release schema before reuse. The example path data is not an input to copy.
