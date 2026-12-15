@@ -67,7 +67,7 @@ configuration without inventing scientific inputs.
   run.
 - Distinguish user-provided values, values copied from a reference deck, and documented defaults.
   Explain copied values that materially affect the requested case.
-- Use MIST material records as the preferred material-data source. Preserve each value's unit,
+- Obtain material data by running the MIST library (`mistlib`), not by reading its records by hand. Preserve each value's unit,
   temperature dependence, source, and uncertainty. If a required Adamantine property or material
   state is absent from MIST, ask for it; do not fill the gap with another source or a guess.
 - Check that the user-supplied scan-path and mesh files are available and agree with the deck. Do

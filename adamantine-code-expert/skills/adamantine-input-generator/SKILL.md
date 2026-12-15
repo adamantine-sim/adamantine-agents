@@ -104,7 +104,8 @@ not invent material properties, scan paths, beam power, or resolution.
 - **Geometry / mesh** — built-in box (`length`/`height`/`width` + `*_divisions`) or imported
   mesh (`import_mesh`, `mesh_file`, `mesh_format`); 2D or 3D (`geometry.dim`); powder layer and
   material deposition if the build adds material.
-- **Materials** — read the user's chosen material record from MIST first. Map only the properties
+- **Materials** — load the user's chosen material with the MIST library (`mistlib`; see
+  `references/materials-from-mist.md`), not by reading its JSON by hand. Map only the properties
   it actually provides; retain MIST field names, units, source citations, temperature range, and
   uncertainty in the summary. For each Adamantine state, require values for density, specific heat,
   thermal conductivity, and mechanical properties when applicable. MIST omissions (commonly powder

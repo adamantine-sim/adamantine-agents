@@ -28,8 +28,8 @@ adamantine/
 
 ## How this bundle is grounded
 
-The input writer follows the Adamantine **1.1 release schema and examples**. It uses MIST as the
-preferred source for material records and the Adamantine Utils Python validator for JSON structure
+The input writer follows the Adamantine **1.1 release schema and examples**. It uses the MIST library as the
+source for material data and the Adamantine Utils Python validator for JSON structure
 when that utility is available.
 
 The five local decks came from development `master`; they are layout references, not certified 1.1
