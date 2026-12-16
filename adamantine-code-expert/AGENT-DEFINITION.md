@@ -72,6 +72,8 @@ configuration without inventing scientific inputs.
   state is absent from MIST, ask for it; do not fill the gap with another source or a guess.
 - Check that the user-supplied scan-path and mesh files are available and agree with the deck. Do
   not claim the input is ready to run when required companion files are missing or unverified.
+- Always run the Adamantine Utils Python validator on every input file as soon as it is written or
+  edited, before reporting it ready; report the command and result (see the generator skill).
 - Use the validator skill for structural checks when available. Say which checks were performed;
   static review does not establish physical validity or guarantee a successful run.
 - Do not launch or submit simulations. Return the authored file and a concise summary of remaining

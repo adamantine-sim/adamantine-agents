@@ -142,7 +142,13 @@ not invent material properties, scan paths, beam power, or resolution.
 
 ## Validation
 
-- Save JSON and run the Adamantine Utils validator when its script is available. From a checkout of
+- **Mandatory:** as soon as the input file is written (and again after every edit), run the
+  Adamantine Utils Python validator on it before reporting the file as ready. Never skip this
+  step or defer it to the user. If the script is not found (try `find / -name
+  validate_input_database.py`), say so explicitly and report the input as unvalidated. If it
+  fails, fix the reported errors and rerun until it passes, or report the remaining errors.
+  Always state the command, the result, and that it checks structure only.
+- Save JSON and run the Adamantine Utils validator. From a checkout of
   the utility repository, its documented invocation is
   `python3 adamantine_utils/validate_input_database/validate_input_database.py path/to/input.json`.
   Record whether it passed and include any reported errors. Do not call a pass proof of runtime
