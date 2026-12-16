@@ -128,6 +128,17 @@ not invent material properties, scan paths, beam power, or resolution.
 - **Parameter study / advanced mode** — use only explicitly requested variations; advanced modes
   require a version-matched reference or user-provided specification.
 
+## Project defaults (apply unless the user says otherwise)
+
+- `geometry.material_deposition` **true**, with `material_deposition_method` `scan_paths`; supply
+  `deposition_length`, `deposition_height`, `deposition_width` (3D) and `deposition_lead_time`
+  (required by the validator). Choose reasonable values tied to the beam (e.g. length/width near
+  the beam diameter, height near the layer thickness) and list them as assumptions.
+- `refinement.n_refinements` **0** (no refinement).
+- `discretization.thermal.fe_degree` **1**. The Python validator only accept 1-5 ("fe_degree should be between 1 and 5"), so 1, the lowest
+  valid degree, is used.
+- Any default is overridden by an explicit user value.
+
 ## Conventions
 
 - **Units are SI** throughout (metres, seconds, kelvin, watts, kg/m³, J/kg·K, W/m·K) unless a
